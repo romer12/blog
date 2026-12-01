@@ -1,0 +1,33 @@
+# BlogMe systemd 服务单元（单二进制部署版）
+# 开机自启 + 崩溃自动重启 + 非 root 绑定 80 端口
+# 数据库 blogme.sqlite3 会自动创建在 BLOGME_ROOT 指向的目录
+[Unit]
+Description=BlogMe SSR blog service (single binary)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+# 非 root 用户即可；单元自动授予绑定 1024 以下端口（80）的能力
+User=blogme
+Group=blogme
+WorkingDirectory=/opt/blogme
+# 运行根目录：数据库、外部 config.toml（如使用）都放这里
+Environment=BLOGME_ROOT=/opt/blogme
+ExecStart=/opt/blogme/blogme
+# 崩溃或异常退出 3 秒后自动拉起
+Restart=always
+RestartSec=3
+# 允许非 root 进程监听 80 端口
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE
+
+# 安全加固
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/blogme
+
+[Install]
+WantedBy=multi-user.target

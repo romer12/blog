@@ -1,0 +1,22 @@
+[server]
+host = "127.0.0.1"
+port = 3005
+# 部署在可信反向代理（nginx 等）之后才设为 true；
+# false 时限流/验证码身份使用真实连接地址，防止伪造 X-Forwarded-For 绕过限流
+trust_proxy = false
+
+[auth]
+# 关闭后注册接口与注册页都会被禁用，已有账号仍可登录
+allow_registration = false
+# HTTPS 部署时设为 true：会话 Cookie 追加 Secure 标志
+secure_cookie = false
+
+[captcha]
+# 图形验证码：click=文字点选，slider=滑块拼图，random=两者随机切换
+enabled = true
+captcha_type = "random"
+# 挑战有效期（秒）与单个挑战最多校验次数
+ttl_secs = 300
+max_attempts = 3
+# 留空=内存存储；单机多进程可指定目录（如 "captcha-store"）共享挑战
+file_path = ""

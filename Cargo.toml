@@ -1,0 +1,23 @@
+[package]
+name = "blog-me-ssr"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+axum = "0.8.9"
+tokio = { version = "1", features = ["full"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+toml = "0.8"
+anyhow = "1"
+rusqlite = { version = "0.37", features = ["bundled"] }
+comrak = "1.2"
+syntect = { version = "5.3", default-features = false, features = ["default-fancy"] }
+argon2 = "0.6"
+password-hash = { version = "0.6", features = ["getrandom"] }
+rand = "0.8"
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+sha2 = "0.10"
+hex = "0.4"
+urlencoding = "2.1"
+poster-rust = "3"

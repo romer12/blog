@@ -1,0 +1,30 @@
+# 生产环境配置模板
+# 上服务器后复制为 config.toml 再按需修改：
+#   cp config.prod.toml config.toml
+
+[server]
+# 必须监听所有网卡，否则外网访问不到（127.0.0.1 仅本机可达）
+host = "0.0.0.0"
+# 80 端口直接对外服务，无需 nginx/caddy；
+# 非 root 运行时 systemd 单元需配 AmbientCapabilities=CAP_NET_BIND_SERVICE
+port = 80
+# 若在服务前部署了 nginx/caddy 反向代理则设 true（此时 client_ip 取 XFF）；
+# 直接对外监听请保持 false（防伪造 XFF 绕过限流）
+trust_proxy = false
+
+[auth]
+# 作者账号已创建，关闭开放注册（防止陌生人注册发文章）。
+# 若换新库/需要新增作者：临时设 true 重启，注册完改回 false 再重启；
+# 也可以放一份 allow_registration = true 的 config.toml 到运行目录，或
+# 用环境变量 BLOGME_CONFIG 指向外部配置（优先级高于内嵌配置）。
+allow_registration = false
+# 部署 HTTPS 后设 true（会话 Cookie 仅经 HTTPS 传输）
+secure_cookie = false
+
+[captcha]
+enabled = true
+captcha_type = "random"
+ttl_secs = 300
+max_attempts = 3
+# 服务器多进程/重启后挑战仍可用可指定目录，单进程留空即可
+file_path = ""
