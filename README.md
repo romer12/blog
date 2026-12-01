@@ -49,6 +49,7 @@ blog/
 │   └── ...                   # 路由、模板、数据库、API、Markdown
 ├── static/assets/            # 前端 CSS / JS，由 /static/assets/ 提供
 │   └── captcha.js            # 图形验证码客户端（滑块/点选，可复用）
+├── build.sh                  # 一键打包：交叉编译并输出 release/blogme
 ├── deploy/                   # 部署资产：systemd 单元、单机安装脚本、面板启动脚本
 ├── release/                  # 打包产物（现场生成，已忽略）
 ├── README.md
@@ -89,83 +90,77 @@ blog/
 
 ## 构建与打包
 
+### 一条命令打包
+
+```bash
+bash build.sh          # 产出 release/blogme（Linux 静态二进制）
+bash build.sh --tar    # 额外产出 release/blogme-linux-x86_64.tar.gz（含 systemd 服务与安装脚本）
+```
+
+产物 `release/blogme` 是**静态链接**的单文件：CSS/JS 静态资源和生产配置都已编译内嵌，服务器上不需要 nginx、caddy、glibc 或任何运行时，上传后 `chmod +x blogme && ./blogme` 就能跑。
+
+脚本会自动找 zig、编译、校验是否为静态链接、复制到 `release/` 并打印 sha256；缺工具时会直接告诉你该装什么。
+
+### 首次准备（只做一次）
+
+```bash
+rustup target add x86_64-unknown-linux-musl   # 增加 Linux 编译目标
+cargo install --locked cargo-zigbuild         # 交叉编译 rusqlite 里的 C（SQLite）需要它
+pip install ziglang                           # 提供 zig 编译器（也可自行下载后加入 PATH）
+```
+
+zig 的查找顺序：`PATH` → pip 装的 `ziglang` 包 → 项目下 `.tools/zig`；也可以显式指定：
+
+```bash
+ZIGDIR=/path/to/zig bash build.sh
+```
+
+### 脚本等价的手动命令
+
+想自己一步步敲，就是这两条：
+
+```bash
+# 编译（musl 静态链接）
+cargo zigbuild --release --target x86_64-unknown-linux-musl
+
+# 复制成发布产物
+cp target/x86_64-unknown-linux-musl/release/blog-me-ssr release/blogme
+```
+
+校验（`build.sh` 已内置这一步）：
+
+```bash
+readelf -l release/blogme | grep -c INTERP   # 期望输出 0：没有动态链接器 = 静态链接
+```
+
 ### 本地开发
 
 ```bash
-cargo run                 # 调试运行；端口取 config.toml 的 [server].port
-cargo build --release     # 编译本机平台二进制（本机调试用，不是发布包）
+cargo run                 # 调试运行，端口取 config.toml 的 [server].port
+cargo build --release     # 编译本机平台二进制，仅用于本机调试，不是发布包
 ```
 
 运行期只有两处外部依赖，且都可内嵌：
 
-- **静态资源**：`static/assets/` 存在时优先读磁盘（改 CSS/JS 只需刷新，**不用重编译**）；不存在时用编译期 `include_bytes!` 内嵌的副本。
+- **静态资源**：`static/assets/` 存在时优先读磁盘（改 CSS/JS 刷新即可见，**不用重编译**）；目录不存在时用编译期 `include_bytes!` 内嵌的副本。
 - **配置**：优先级 `BLOGME_CONFIG`（外部路径）> `$BLOGME_ROOT/config.toml` > `$BLOGME_ROOT/config.prod.toml` > 编译期内嵌的 `config.prod.toml`。
 
-### 交叉编译 Linux 静态二进制
+### 打包前必看
 
-产物 `target/x86_64-unknown-linux-musl/release/blog-me-ssr`，musl 静态链接，不依赖 glibc 版本，任何发行版可直接运行。
+- **改过 `static/assets/` 必须重新跑 `bash build.sh`**：资源是编译期内嵌的，只改文件不重编译，发布包里仍是旧版本。
+- `config.prod.toml`：`allow_registration`（线上建议 `false`）、端口、`secure_cookie` 是否符合预期。
+- 主题颜色变量（`--accent`、`--post-card-title`、`--brand-grad` 等）是否是你想要的值。
+- Windows 上编译前先停掉正在运行的本机服务，否则 `target/debug/*.exe` 被占用会卡住；被中断过的构建可删 `target/<profile>/.cargo-lock` 后重试。
 
-一次性准备工具链：
+### 按部署场景选发布形态
 
-```bash
-rustup target add x86_64-unknown-linux-musl
-cargo install --locked cargo-zigbuild   # 交叉编译 rusqlite bundled SQLite 的 C 代码需要 zig
-pip install ziglang                      # 或从 ziglang.org 下载 zig 并加入 PATH
-```
+| 场景 | 需要的东西 | 命令 |
+|---|---|---|
+| 已有 systemd 的服务器，日常升级 | 单个 `release/blogme` | `bash build.sh`，上传覆盖后 `sudo systemctl restart blogme` |
+| 服务器首次安装 | tar.gz（含服务文件与安装脚本） | `bash build.sh --tar`，解压后 `sudo bash setup-single-binary.sh` |
+| 托管面板（Wispbyte / Pterodactyl 等） | `release/blogme` + `deploy/panel/start.sh` | `bash build.sh`，两个文件上传到面板目录 |
 
-编译：
-
-```bash
-# zig 已在 PATH 中：
-cargo zigbuild --release --target x86_64-unknown-linux-musl
-
-# 用 pip 安装的 ziglang（不污染 PATH）：
-ZIGDIR="$(python -c 'import ziglang,os;print(os.path.dirname(ziglang.__file__))')"
-PATH="$ZIGDIR:$PATH" cargo zigbuild --release --target x86_64-unknown-linux-musl
-```
-
-校验产物：
-
-```bash
-file target/x86_64-unknown-linux-musl/release/blog-me-ssr
-# 期望：ELF 64-bit LSB ... x86-64 ...
-readelf -l target/x86_64-unknown-linux-musl/release/blog-me-ssr | grep -c INTERP   # 期望 0（无动态链接器）
-```
-
-> Windows 上编译前先停掉正在运行的本机服务进程，否则 `target/debug/*.exe` 被占用会卡住编译；被中断过的构建可删 `target/<profile>/.cargo-lock` 后重试。
-
-### 打包发布（输出到 `release/`，不提交 git）
-
-**A. 云服务器单机版（tar.gz）**
-
-```bash
-mkdir -p release/blogme-linux-x86_64
-cp target/x86_64-unknown-linux-musl/release/blog-me-ssr release/blogme-linux-x86_64/blogme
-cp deploy/blogme.service config.prod.toml deploy/setup-single-binary.sh release/blogme-linux-x86_64/
-tar -czf release/blogme-linux-x86_64.tar.gz -C release/blogme-linux-x86_64 \
-    blogme blogme.service config.prod.toml setup-single-binary.sh
-sha256sum release/blogme-linux-x86_64.tar.gz
-```
-
-**B. 托管面板版（zip，Wispbyte / Pterodactyl 等）**
-
-```bash
-mkdir -p release/blogme-panel
-cp target/x86_64-unknown-linux-musl/release/blog-me-ssr release/blogme-panel/blogme
-cp deploy/panel/start.sh release/blogme-panel/
-cp config.prod.toml release/blogme-panel/config.example.toml
-(cd release/blogme-panel && zip -r ../blogme-panel.zip .)     # macOS/Linux
-# Windows PowerShell：Compress-Archive -Path release\blogme-panel\* -DestinationPath release\blogme-panel.zip -Force
-sha256sum release/blogme-panel.zip
-```
-
-`deploy/panel/start.sh` 必须是 **LF** 行尾（`.gitattributes` 已固定为 `eol=lf`），否则面板报 `\r: not found`。
-
-### 打包前检查清单
-
-- `config.prod.toml`：`allow_registration` 是否符合预期（线上建议 `false`），端口/`secure_cookie` 是否需要调整。
-- `--toc-accent` 等主题变量是否是你想要的值。
-- 改过 `static/assets/` 的内容必须**重新编译**才会进发布包（编译期内嵌）。
+> 面板版 `start.sh` 必须是 **LF** 行尾（`.gitattributes` 已固定 `eol=lf`），否则会报 `\r: not found`。
 
 ## 部署到 Linux 云服务器（公网访问）
 
@@ -245,11 +240,11 @@ sudo systemctl daemon-reload && sudo systemctl enable --now blogme
 
 ### 方式三：托管面板（Wispbyte / Pterodactyl 等容器面板）
 
-免费/托管面板不给你 root，也不允许绑 80 端口，但可以直接跑静态二进制。发布包 `release/blogme-panel.zip`（`blogme` + `start.sh` + `config.example.toml`）即为此准备。
+免费/托管面板不给你 root，也不允许绑 80 端口，但可以直接跑静态二进制。`bash build.sh` 产出 `release/blogme`，再配上 `deploy/panel/start.sh` 就能跑。
 
 步骤：
 
-1. 面板 Files 里上传 `blogme-panel.zip`，用文件管理器的解压功能（或控制台 `unzip blogme-panel.zip`）解压到根目录。
+1. 面板 Files 里上传两个文件：`release/blogme` 和 `deploy/panel/start.sh`（都放根目录）。
 2. Startup 页面把启动命令改为：`sh start.sh`，保存。
 3. 启动服务器，Console 出现 `[blogme] 运行目录: ... 端口: ...` 与 `BlogMe SSR 已启动` 即成功。
 4. 用面板给你的地址访问（通常是分配的子域名或 `IP:端口`）。

@@ -23,6 +23,8 @@
   --code-bg: #1c1f26;
   --shadow: 0 1px 3px rgba(0,0,0,.3);
   --radius: 12px;
+  --post-card-title: #e5e7eb;
+  --post-summary: #8b949e;
 }
 /* 浅色主题：目录高亮用显眼的正蓝，白底上对比度足够 */
 html[data-theme="light"] {
@@ -43,6 +45,8 @@ html[data-theme="light"] {
   --toc-scroll-thumb-hover: rgba(0, 0, 0, .3);
   --code-bg: #f6f8fa;
   --shadow: 0 1px 3px rgba(0,0,0,.04), 0 4px 16px rgba(0,0,0,.03);
+  --post-card-title: #1c1f26;
+  --post-summary: #8b949e;
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html { scroll-behavior: smooth; scroll-padding-top: 80px; }
@@ -164,12 +168,12 @@ main:not(.detail-layout) { grid-template-columns: minmax(0,1fr) 280px; }
 .list-end { text-align: center; color: var(--muted); font-size: .8rem; padding: .9rem 0 1.3rem; }
 .list-end[hidden] { display: none; }
 .post-card-body h2 { font-size: 1.1rem; font-weight: 600; margin-bottom: .35rem; line-height: 1.4; }
-.post-card-body h2 a { color: inherit; transition: color .2s; }
-.post-card:hover h2 a { color: var(--link-hover); }
+.post-card-body h2 a { color: var(--post-card-title); transition: color .2s; }
+.post-card h2 a:hover { color: var(--link-hover); }
 .post-meta { font-size: .78rem; color: var(--muted); display: flex; gap: .4rem; align-items: center; flex-wrap: wrap; margin-bottom: .5rem; }
 .post-meta .dot { color: var(--border); }
 .post-summary {
-  color: var(--text-2); font-size: .875rem; line-height: 1.6;
+  color: var(--post-summary); font-size: .875rem; line-height: 1.6;
   display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical;
   overflow: hidden; text-overflow: ellipsis;
 }
