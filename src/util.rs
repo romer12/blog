@@ -87,16 +87,10 @@ pub fn initial(name: &str) -> String {
     esc(name.trim().chars().next().unwrap_or('?').to_string())
 }
 
-/// 与 build-site.mjs / app.js 的 avatarColor 保持完全一致的算法。
-pub fn avatar_color(name: &str) -> String {
-    let palette = [
-        "#F97316", "#8B5CF6", "#0EA5E9", "#10B981", "#F43F5E", "#6366F1",
-    ];
-    let mut h: i64 = 0;
-    for ch in name.chars() {
-        h = h.wrapping_mul(31).wrapping_add(ch as i64);
-    }
-    palette[h.unsigned_abs() as usize % palette.len()].to_string()
+/// 头像底色：全站统一为主题绿，不再按昵称 hash 取彩虹色。
+/// 保留函数签名，日后若想按用户区分色相，只改这里即可。
+pub fn avatar_color(_name: &str) -> String {
+    "#00c16a".to_string()
 }
 
 /// 与 build-site.mjs 的 tagSlug hash 兜底一致。

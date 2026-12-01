@@ -134,7 +134,8 @@ pub async fn home(
             canonical: "/", description: "", noindex: false, toc: &[], scripts: &[], main_class: "",
             json_ld: None, tag_slugs: &tag_refs(&tags), assets: &st.assets.map,
         },
-        &config, &tags, &recommend, false, true, false,
+        // 首页恢复个人信息卡片（详情页仍不展示）
+        &config, &tags, &recommend, false, true, true,
     );
     body.push_str(&sidebar);
     let description = "BlogMe · 内容优先，结构清晰的技术博客";

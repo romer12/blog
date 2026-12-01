@@ -267,13 +267,8 @@ fn tag_anchor(name: &str, ctx: &PageCtx<'_>) -> String {
 
 pub fn post_card(p: &Post, ctx: &PageCtx<'_>) -> String {
     let tags: String = p.tags.iter().map(|t| tag_anchor(t, ctx)).collect();
-    let colors = if p.colors.len() >= 2 {
-        (p.colors[0].clone(), p.colors[1].clone())
-    } else {
-        ("#6366F1".into(), "#8B5CF6".into())
-    };
     format!(
-        r#"<article class="post-card" data-href="/posts/{slug}" tabindex="0" aria-label="{title_attr}">
+        r#"<article class="post-card">
     <div class="post-card-link">
       <div class="post-card-body">
         <h2><a href="/posts/{slug}">{title}</a></h2>
@@ -283,7 +278,7 @@ pub fn post_card(p: &Post, ctx: &PageCtx<'_>) -> String {
         <p class="post-summary" title="{summary_attr}">{summary}</p>
         {tags}
       </div>
-      <div class="post-thumb" aria-hidden="true" style="background:linear-gradient(135deg,{c0},{c1})"><span>{initial}</span></div>
+      <a class="post-thumb" href="/posts/{slug}" aria-label="{title_attr}" style="background:var(--brand-grad)"><span>{initial}</span></a>
     </div>
   </article>"#,
         slug = esc_attr(&p.slug),
@@ -295,8 +290,6 @@ pub fn post_card(p: &Post, ctx: &PageCtx<'_>) -> String {
         summary_attr = esc_attr(&p.summary),
         summary = esc(&p.summary),
         tags = if tags.is_empty() { String::new() } else { format!("<div class=\"post-tags\">{}</div>", tags) },
-        c0 = esc_attr(&colors.0),
-        c1 = esc_attr(&colors.1),
         initial = initial(&p.title),
     )
 }
@@ -771,11 +764,10 @@ pub fn links_body(links: &[FriendLink]) -> String {
     let cards = links
         .iter()
         .map(|l| {
-            let c0 = l.colors.first().cloned().unwrap_or_else(|| "#6366F1".into());
-            let c1 = l.colors.get(1).cloned().unwrap_or_else(|| "#8B5CF6".into());
+            // 友链图标同样使用主题绿渐变，与全站色调统一
             format!(
-                "<a class=\"link-card\" href=\"{}\" target=\"_blank\" rel=\"noopener\"><div class=\"link-logo\" style=\"background:linear-gradient(135deg,{},{} )\">{}</div><h3>{}</h3><p>{}</p></a>",
-                esc_attr(&l.url), esc_attr(&c0), esc_attr(&c1), initial(&l.name), esc(&l.name), esc(&l.description)
+                "<a class=\"link-card\" href=\"{}\" target=\"_blank\" rel=\"noopener\"><div class=\"link-logo\" style=\"background:var(--brand-grad)\">{}</div><h3>{}</h3><p>{}</p></a>",
+                esc_attr(&l.url), initial(&l.name), esc(&l.name), esc(&l.description)
             )
         })
         .collect::<String>();

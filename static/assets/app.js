@@ -333,13 +333,12 @@
     });
   });
 
-  // 首页文章列表：整卡点击跳详情 + 游标分页懒加载
+  // 首页文章列表：仅标题/缩略图跳详情，另有游标分页懒加载
   initPostList();
 
-  // 主题
+  // 主题：默认暗色（不再跟随系统），用户手动切换后记住选择
   const saved = localStorage.getItem('blogme-theme');
-  const systemDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-  if (saved === 'dark' || (!saved && systemDark)) document.documentElement.setAttribute('data-theme', 'dark');
+  document.documentElement.setAttribute('data-theme', saved === 'light' ? 'light' : 'dark');
   const themeBtn = document.querySelector('.theme-toggle');
   if (themeBtn) themeBtn.addEventListener('click', function () {
     const dark = document.documentElement.getAttribute('data-theme') === 'dark';
@@ -612,25 +611,10 @@
     searchInput.addEventListener('input', function () { if (!searchInput.value.trim()) runSearch(); });
   }
 
-  // 文章列表：整卡点击 + 游标懒加载（事件委托，对懒加载新增的卡片同样生效）
+  // 文章列表：游标懒加载（标题与缩略图是普通链接，卡片本身不再整块可点）
   function initPostList() {
     const list = document.querySelector('[data-post-list]');
     if (!list) return;
-
-    // 整卡点击跳详情；内部 <a>（标签）/<button> 自行处理，不冒泡触发跳转
-    document.addEventListener('click', function (e) {
-      const card = e.target.closest('[data-post-list] .post-card');
-      if (!card || !card.dataset.href) return;
-      if (e.target.closest('a, button')) return;
-      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-      location.href = card.dataset.href;
-    });
-    // 键盘可达性：卡片聚焦后回车跳转
-    document.addEventListener('keydown', function (e) {
-      if (e.key !== 'Enter') return;
-      const card = e.target.closest ? e.target.closest('[data-post-list] .post-card') : null;
-      if (card && card.dataset.href && !e.target.closest('a, button')) location.href = card.dataset.href;
-    });
 
     // 懒加载：用户滚动使哨兵真正进入视口后才按游标取下一页（服务端渲染好的卡片 HTML 直接追加）
     const loader = document.querySelector('[data-post-loader]');
