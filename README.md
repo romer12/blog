@@ -262,3 +262,7 @@ sudo systemctl daemon-reload && sudo systemctl enable --now blogme
 - Markdown 在服务端用 comrak + syntect 渲染，标题注入 `md-heading-N` 生成目录，代码块输出 `.code-block[data-language]` 与 `hljs-*` 类名，与 `static/assets/app.js` 的 DOM 契约保持一致。
 - 静态资源启动时按文件内容计算 10 位 hash，生成 `/static/assets/<name>.<hash>.<ext>` 并设置 immutable 缓存。
 - 编辑器本地预览使用 `static/assets/markdown-it.min.js`；交互脚本为 `api.js`、`app.js`、`editor.js`、`captcha.js`。
+
+## 许可证
+
+[MIT](LICENSE) © 2026 romer12
