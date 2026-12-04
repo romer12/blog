@@ -9,6 +9,7 @@ const EMBEDDED_ASSETS: &[(&str, &[u8])] = &[
     ("api.js", include_bytes!("../static/assets/api.js")),
     ("app.js", include_bytes!("../static/assets/app.js")),
     ("captcha.js", include_bytes!("../static/assets/captcha.js")),
+    ("dandelion.js", include_bytes!("../static/assets/dandelion.js")),
     ("editor.js", include_bytes!("../static/assets/editor.js")),
     ("highlight.css", include_bytes!("../static/assets/highlight.css")),
     ("markdown-it.min.js", include_bytes!("../static/assets/markdown-it.min.js")),

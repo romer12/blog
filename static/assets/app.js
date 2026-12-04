@@ -221,6 +221,71 @@
     });
   });
 
+  // 文章分享：链接在运行时拼，换域名 / 换端口都不用重建页面
+  const shareBar = document.querySelector('[data-share-bar]');
+  if (shareBar) {
+    const shareUrl = location.href;
+    const titleEl = document.querySelector('.post-title');
+    const shareTitle = shareBar.getAttribute('data-share-title')
+      || (titleEl ? titleEl.textContent.trim() : document.title);
+
+    const weiboLink = shareBar.querySelector('[data-share-weibo]');
+    const xLink = shareBar.querySelector('[data-share-x]');
+    const copyBtn = shareBar.querySelector('[data-share-copy]');
+    const nativeBtn = shareBar.querySelector('[data-share-native]');
+
+    if (weiboLink) {
+      weiboLink.href = 'https://service.weibo.com/share/share.php?url=' + encodeURIComponent(shareUrl)
+        + '&title=' + encodeURIComponent(shareTitle);
+    }
+    if (xLink) {
+      xLink.href = 'https://twitter.com/intent/tweet?url=' + encodeURIComponent(shareUrl)
+        + '&text=' + encodeURIComponent(shareTitle);
+    }
+
+    // 支持 Web Share API 的设备（主要是手机）多给一个「系统分享」
+    if (nativeBtn && navigator.share) {
+      nativeBtn.hidden = false;
+      nativeBtn.addEventListener('click', function () {
+        navigator.share({ title: shareTitle, url: shareUrl }).catch(function () {});
+      });
+    }
+
+    if (copyBtn) {
+      const label = copyBtn.querySelector('span');
+      let timer = 0;
+      const done = function () {
+        copyBtn.classList.add('copied');
+        if (label) label.textContent = '已复制';
+        clearTimeout(timer);
+        timer = setTimeout(function () {
+          copyBtn.classList.remove('copied');
+          if (label) label.textContent = '复制链接';
+        }, 1800);
+      };
+      // 非安全上下文（http / 内网 IP）下 clipboard 不可用，退回 execCommand
+      const fallback = function () {
+        const ta = document.createElement('textarea');
+        ta.value = shareUrl;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.top = '-1000px';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); done(); } catch (e) {}
+        document.body.removeChild(ta);
+      };
+      copyBtn.addEventListener('click', function () {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(shareUrl).then(done).catch(fallback);
+        } else {
+          fallback();
+        }
+      });
+    }
+  }
+
   // 阅读量：页面加载后上报，SSR 渲染阶段不污染数据
   const commentSection = document.querySelector('[data-comments-section][data-slug]');
   if (commentSection && window.BlogAPI) {

@@ -3,6 +3,8 @@
 :root, html[data-theme="dark"] {
   --bg: #0f1115;
   --surface: #171a21;
+  /* 顶栏底色：半透明 + backdrop-filter 模糊，滚动时下面的内容才会透出来 */
+  --header-bg: rgba(23, 26, 33, .72);
   --text: #e5e7eb;
   --text-2: #c9cdd4;
   --muted: #8b949e;
@@ -30,6 +32,8 @@
 html[data-theme="light"] {
   --bg: #f7f8fa;
   --surface: #ffffff;
+  /* 浅色顶栏：偏白一点点，压一层模糊，滚动时卡片从下面虚化着经过 */
+  --header-bg: rgba(255, 255, 255, .74);
   --text: #1f2329;
   --text-2: #4e5969;
   --muted: #86909c;
@@ -61,12 +65,30 @@ body {
 a { color: inherit; text-decoration: none; }
 .wrap { width: min(1200px, calc(100% - 2rem)); margin: 0 auto; }
 
+/* 首页背景：蒲公英画布。负 z-index 让它落在根背景之上、正常流内容之下，
+   header / 文章列表 / 侧栏都在它上面；pointer-events: none 保证不拦点击 */
+.dandelion-bg {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  z-index: -1;
+  pointer-events: none;
+}
+
 /* Header */
 .site-header {
   position: sticky; top: 0; z-index: 50;
-  background: var(--surface);
+  background: var(--header-bg);
   border-bottom: 1px solid var(--border);
-  backdrop-filter: saturate(180%) blur(10px);
+  backdrop-filter: saturate(180%) blur(14px);
+  -webkit-backdrop-filter: saturate(180%) blur(14px);
+}
+/* 不支持 backdrop-filter 的浏览器退回不透明底色，
+   否则半透明会变成「透出一层没虚化的文字」，比不透明更难读 */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .site-header { background: var(--surface); }
 }
 .header-inner { display: flex; align-items: center; height: 60px; gap: 2rem; }
 .logo { font-size: 1.05rem; font-weight: 700; letter-spacing: -.02em; display: flex; align-items: center; gap: .5rem; color: var(--text); }
@@ -123,7 +145,9 @@ a { color: inherit; text-decoration: none; }
 main { padding: 2rem 0 4rem; display: grid; grid-template-columns: minmax(0,1fr) 280px; gap: 2rem; align-items: start; }
 main:not(.detail-layout) { grid-template-columns: minmax(0,1fr) 280px; }
 .content-col { min-width: 0; }
-.sidebar { display: flex; flex-direction: column; gap: 1rem; position: sticky; top: 80px; }
+/* min-width: 0 让侧栏作为 grid item 时可以窄于内容的最小宽度，
+   否则里面的单行省略标题会把栅格轨道顶宽（见 .recommend-title） */
+.sidebar { display: flex; flex-direction: column; gap: 1rem; position: sticky; top: 80px; min-width: 0; }
 
 /* Hero */
 .hero { padding: 2.5rem 2rem; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 2rem; }
@@ -341,6 +365,25 @@ main.detail-layout .toc-widget .toc-content {
 /* 文章末尾标签 */
 .detail-tags { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 2rem; padding-top: 1.25rem; border-top: 1px solid var(--border); }
 .detail-tags .post-tag { font-size: .8rem; padding: .3rem .7rem; }
+/* 分享条：接在标签行之下，按钮做成等宽胶囊。没有标签时自己带上分隔线 */
+.share-bar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: .5rem;
+  margin-top: 1rem; padding-top: 1.25rem; border-top: 1px solid var(--border);
+}
+/* 紧跟在标签行后面时，分隔线已经由 .detail-tags 画过，不要再来一条 */
+.detail-tags + .share-bar { border-top: 0; padding-top: 0; margin-top: .9rem; }
+.share-bar-label { font-size: .8rem; color: var(--muted); margin-right: .25rem; }
+.share-btn {
+  display: inline-flex; align-items: center; gap: .4rem;
+  padding: .38rem .8rem; border-radius: 999px;
+  border: 1px solid var(--border); background: transparent;
+  color: var(--text-2); font-size: .8rem; font-family: inherit; line-height: 1.4;
+  cursor: pointer; transition: color .2s, border-color .2s, background .2s;
+}
+.share-btn svg { width: 15px; height: 15px; flex: none; }
+.share-btn:hover { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
+.share-btn.copied { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
+.share-btn[hidden] { display: none; }
 /* 上一篇 / 下一篇（正文与评论区之间） */
 .post-nav { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
 .post-nav-item {
@@ -622,7 +665,9 @@ a.post-nav-item:hover .post-nav-title, a.post-nav-item:hover .post-nav-label { c
 
 /* Responsive */
 @media (max-width: 900px) {
-  main, main:not(.detail-layout) { grid-template-columns: 1fr; }
+  /* 单列也必须是 minmax(0,1fr)：写成 1fr 时轨道最小宽度取内容的 min-content，
+     侧栏里的单行省略标题（nowrap）会把轨道顶到比 .wrap 还宽，content-col 跟着溢出 */
+  main, main:not(.detail-layout) { grid-template-columns: minmax(0, 1fr); }
   /* 手机/平板窄屏：隐藏整个右侧边栏（搜索、标签、推荐、个人信息等），内容单栏铺满 */
   .sidebar { display: none; }
   /* 平板/手机下详情页：显示右下角固定目录按钮，隐藏侧栏的个人信息卡与目录卡 */

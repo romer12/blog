@@ -46,6 +46,11 @@ const ICON_GITHUB: &str = "<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=
 const ICON_MAIL: &str = "<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"3\" y=\"5\" width=\"18\" height=\"14\" rx=\"2\"/><path d=\"m3.5 7 8.5 6 8.5-6\"/></svg>";
 const ICON_EYE: &str = "<svg class=\"eye-on\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/></svg><svg class=\"eye-off\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M17.94 17.94A10.4 10.4 0 0 1 12 19c-6.5 0-10-7-10-7a18 18 0 0 1 5.06-5.94M9.9 4.24A9.1 9.1 0 0 1 12 4c6.5 0 10 8 10 8a18 18 0 0 1-2.16 3.19M1 1l22 22\"/><path d=\"M14.12 14.12a3 3 0 1 1-4.24-4.24\"/></svg>";
 
+const ICON_LINK: &str = "<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07L11 4.9\"/><path d=\"M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07L13 19.1\"/></svg>";
+const ICON_WEIBO: &str = "<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><circle cx=\"9.4\" cy=\"15.2\" r=\"4.6\" fill=\"currentColor\"/><path d=\"M16.4 5.4c2.4.5 3.9 2.4 3.9 4.7M15.7 8.8c1.2.2 1.9 1.1 1.9 2.2\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\"/></svg>";
+const ICON_SHARE: &str = "<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"18\" cy=\"5\" r=\"3\"/><circle cx=\"6\" cy=\"12\" r=\"3\"/><circle cx=\"18\" cy=\"19\" r=\"3\"/><path d=\"m8.6 13.5 6.8 4M15.4 6.5l-6.8 4\"/></svg>";
+const ICON_X: &str = "<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"currentColor\"><path d=\"M17.53 3H21l-7.19 8.21L22 21h-6.56l-4.28-5.6L6.2 21H2.73l7.51-8.58L2 3h6.56l4.03 5.33L17.53 3Zm-1.15 16h1.92L7.7 4.9H5.65L16.38 19Z\"/></svg>";
+
 pub fn layout(ctx: &PageCtx<'_>, body: &str) -> String {
     let nav = [
         ("/", "首页"),
@@ -153,6 +158,23 @@ pub fn layout(ctx: &PageCtx<'_>, body: &str) -> String {
         .collect::<Vec<_>>()
         .join("");
 
+    // 蒲公英背景只在首页铺：canonical 为 "/" 且不是文章详情页。
+    // 画布是 <body> 的第一个子元素，靠 .dandelion-bg 的负 z-index 落到内容层之下。
+    let dandelion = !ctx.detail && ctx.canonical == "/";
+    let dandelion_canvas = if dandelion {
+        "<canvas class=\"dandelion-bg\" id=\"dandelionBg\" aria-hidden=\"true\"></canvas>"
+    } else {
+        ""
+    };
+    let dandelion_js = if dandelion {
+        format!(
+            "<script src=\"{}\" defer></script>",
+            ctx.asset("dandelion.js")
+        )
+    } else {
+        String::new()
+    };
+
     format!(
         r#"<!DOCTYPE html>
 <html lang="zh-CN">
@@ -173,7 +195,7 @@ pub fn layout(ctx: &PageCtx<'_>, body: &str) -> String {
 <link rel="stylesheet" href="{highlight_css}">
 {json_ld}
 </head>
-<body>
+<body>{dandelion_canvas}
 <header class="site-header">
   <div class="wrap header-inner">
     <div class="brand-slot">
@@ -194,6 +216,7 @@ pub fn layout(ctx: &PageCtx<'_>, body: &str) -> String {
 <script src="{api_js}" defer></script>
 <script src="{captcha_js}" defer></script>
 <script src="{app_js}" defer></script>
+{dandelion_js}
 {scripts}
 </body>
 </html>"#,
@@ -217,6 +240,8 @@ pub fn layout(ctx: &PageCtx<'_>, body: &str) -> String {
         api_js = ctx.asset("api.js"),
         captcha_js = ctx.asset("captcha.js"),
         app_js = ctx.asset("app.js"),
+        dandelion_canvas = dandelion_canvas,
+        dandelion_js = dandelion_js,
         scripts = scripts,
     )
 }
@@ -644,6 +669,26 @@ pub fn pager(path: &str, page: i64, total_pages: i64, extra: &str) -> String {
     out
 }
 
+/// 文章底部分享条。微博 / X 的链接先留空，由 app.js 运行时按 location.href 拼，
+/// 这样换域名、换端口都不用重建页面；只有复制链接和系统分享是纯前端能力。
+fn share_bar(title: &str) -> String {
+    // 用 r##"…"##：内联的 href="#" 里含 "#"，会被 r#"…"# 当成结束符
+    format!(
+        r##"<div class="share-bar" data-share-bar data-share-title="{title}">
+        <span class="share-bar-label">分享这篇文章</span>
+        <button type="button" class="share-btn" data-share-copy>{link}<span>复制链接</span></button>
+        <a class="share-btn" data-share-weibo href="#" target="_blank" rel="noopener">{weibo}<span>微博</span></a>
+        <a class="share-btn" data-share-x href="#" target="_blank" rel="noopener">{x}<span>X</span></a>
+        <button type="button" class="share-btn" data-share-native hidden>{share}<span>系统分享</span></button>
+      </div>"##,
+        title = esc_attr(title),
+        link = ICON_LINK,
+        weibo = ICON_WEIBO,
+        x = ICON_X,
+        share = ICON_SHARE,
+    )
+}
+
 pub fn detail_body(post: &Post, rendered: &Rendered, prev: Option<&Post>, next: Option<&Post>, comments: &[Comment], ctx: &PageCtx<'_>) -> String {
     let tags = post.tags.iter().map(|t| tag_anchor(t, ctx)).collect::<String>();
     let post_nav = if prev.is_some() || next.is_some() {
@@ -670,6 +715,7 @@ pub fn detail_body(post: &Post, rendered: &Rendered, prev: Option<&Post>, next: 
       {lead}
       <div class="post-content">{html}</div>
       {tags}
+      {share}
     </article>
     {nav}
     <section class="comments-panel">{comments}</section>
@@ -681,6 +727,7 @@ pub fn detail_body(post: &Post, rendered: &Rendered, prev: Option<&Post>, next: 
         lead = if post.summary.is_empty() { String::new() } else { format!("<p class=\"post-lead\">{}</p>", esc(&post.summary)) },
         html = rendered.html,
         tags = if tags.is_empty() { String::new() } else { format!("<div class=\"detail-tags\">{}</div>", tags) },
+        share = share_bar(&post.title),
         nav = post_nav,
         comments = render_comments(comments, &post.slug, ctx.user),
         icon_back = ICON_ARROW_LEFT,
