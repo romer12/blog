@@ -90,6 +90,26 @@ blog/
 
 ## 构建与打包
 
+### 速查：make 目标
+
+根目录的 `Makefile` 把常用命令收成了几个目标，直接执行 `make` 就会列出全部（含说明）：
+
+| 目标 | 作用 |
+|---|---|
+| `make run` | 本地调试运行（`cargo run`，端口读 `config.toml`），`make run PORT=3006` 可临时换端口 |
+| `make check` | 只做类型检查，不产出二进制，比 `build` 快 |
+| `make build` / `make release` | 编译本机 debug / release 版，仅供本机调试，**不是发布包** |
+| `make fmt` / `make clippy` / `make test` | 格式化 / 静态检查 / 跑测试 |
+| `make pkg` | 打包：交叉编译成 Linux 静态二进制 → `release/blogme` |
+| `make tar` | 打包并生成部署 tar.gz（含 systemd 服务与安装脚本） |
+| `make sha` | 打印产物大小与 sha256，上传前核对用 |
+| `make setup` | 首次准备：`rustup target add` + `cargo-zigbuild` + `ziglang` 一次装齐 |
+| `make clean` / `make clean-pkg` | 清编译缓存 `target/` / 清 `release/` 下的产物 |
+
+`make pkg`、`make tar` 内部调用的就是下面的 `build.sh`，两条路等价，任选其一；`build.sh` 里的校验（静态链接、sha256）照样执行。
+
+> Windows 上需要 `make`：Git Bash 环境通常带 `mingw32-make`，也可以 `make` 别名指过去；Linux / macOS 自带或 `apt install make`。
+
 ### 一条命令打包
 
 ```bash

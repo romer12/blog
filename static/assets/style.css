@@ -402,7 +402,7 @@ a.post-nav-item:hover .post-nav-title, a.post-nav-item:hover .post-nav-label { c
 .comments-panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 2rem 2.5rem; }
 .comments-panel .comments-section { margin-top: 0; padding-top: 0; border-top: none; }
 .post-title { font-size: 1.9rem; font-weight: 700; letter-spacing: -.02em; line-height: 1.35; margin-bottom: .8rem; }
-.post-info { display: flex; gap: .5rem; align-items: center; font-size: .82rem; color: var(--muted); margin-bottom: 1rem; }
+.post-info { display: flex; gap: .5rem; align-items: center; font-size: .82rem; color: var(--muted); margin-bottom: 1rem; flex-wrap: wrap; }
 .post-lead { color: var(--text-2); padding: .8rem 1rem; background: var(--accent-soft); border-left: 3px solid var(--accent); border-radius: 0 6px 6px 0; margin-bottom: 2rem; font-size: .92rem; }
 
 /* Markdown content */
@@ -633,7 +633,7 @@ a.post-nav-item:hover .post-nav-title, a.post-nav-item:hover .post-nav-label { c
 
 .mobile-toc-btn {
   display: none; position: fixed; right: 1.25rem; bottom: 1.25rem; z-index: 60;
-  width: 3.25rem; height: 3.25rem; border: none; border-radius: 50%;
+  width: 2.75rem; height: 2.75rem; border: none; border-radius: 50%;
   background: var(--accent); color: #fff; cursor: pointer;
   align-items: center; justify-content: center;
   box-shadow: 0 6px 18px rgba(79,70,229,.35); transition: transform .2s;

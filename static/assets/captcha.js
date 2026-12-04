@@ -96,6 +96,9 @@
     piece.src = (c.extra && c.extra.puzzle) || '';
     var pw = (c.extra && c.extra.puzzle_w) || 50;
     var ph = (c.extra && c.extra.puzzle_h) || 50;
+    // 缺口在原图上的纵坐标：后端从背景图反推后随 extra 下发，
+    // 拿到就把拼图块摆到缺口所在的高度，拿不到才退回左上角
+    var gapY = (c.extra && typeof c.extra.puzzle_y === 'number') ? c.extra.puzzle_y : 0;
     stage.appendChild(piece);
 
     var track = el('div', 'captcha-track');
@@ -132,7 +135,9 @@
     }
     function maxDrag() {
       var stageW = stage.clientWidth || bg.clientWidth || 300;
-      return Math.max(1, stageW - pw * scale);
+      // 用拼图块实际显示宽度：jigsaw 轮廓外扩后比 puzzle_w 宽，按 puzzle_w 算会短一截
+      var pieceW = piece.offsetWidth || pw * scale;
+      return Math.max(1, stageW - pieceW);
     }
     function onMove(clientX) {
       var x = clientX - startX;
@@ -170,9 +175,11 @@
       var displayW = stage.clientWidth || bg.clientWidth || 300;
       var naturalW = bg.naturalWidth || displayW;
       scale = naturalW > 0 ? displayW / naturalW : 1;
-      piece.style.width = (pw * scale) + 'px';
-      piece.style.height = (ph * scale) + 'px';
-      piece.style.top = '0px';
+      // 尺寸按图片原始像素换算：square 就是 puzzle_w × puzzle_h，
+      // jigsaw 多出左右/上下各一个凸起半径，直接用 naturalWidth 才对得上缺口
+      piece.style.width = (piece.naturalWidth || pw) * scale + 'px';
+      piece.style.height = (piece.naturalHeight || ph) * scale + 'px';
+      piece.style.top = (gapY * scale) + 'px';
       maxX = maxDrag();
       place(0);
     };

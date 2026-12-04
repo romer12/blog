@@ -22,3 +22,6 @@ sha2 = "0.10"
 hex = "0.4"
 urlencoding = "2.1"
 poster-rust = "3"
+# 仅用于把滑块验证码的缺口位置补回前端：解码 poster 生成的 PNG（两者版本与 poster 一致，不额外引入编译）
+base64 = "0.22"
+image = { version = "0.25", default-features = false, features = ["png"] }

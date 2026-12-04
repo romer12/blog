@@ -746,7 +746,7 @@ pub fn tags_body(groups: &[(Tag, Vec<Post>)], _ctx: &PageCtx<'_>) -> String {
                 ))
                 .collect::<String>();
             format!(
-                "<section class=\"cat-group\"><div class=\"cat-group-head\"><h2>{icon}{name} <span>{count}</span></h2><a class=\"cat-more\" href=\"/tags/{slug}\" title=\"查看 {name_attr} 标签的全部文章\">更多 {arrow}</a></div>{items}</section>",
+                "<section class=\"cat-group\"><div class=\"cat-group-head\"><h2>{icon}{name} <span>{count}</span></h2><a class=\"cat-more\" href=\"/tags/{slug}\" title=\"查看 {name_attr} 标签的全部文章\">更多{arrow}</a></div>{items}</section>",
                 icon = ICON_TAG,
                 name = esc(&tag.name),
                 name_attr = esc_attr(&tag.name),
