@@ -293,7 +293,7 @@ fn tag_anchor(name: &str, ctx: &PageCtx<'_>) -> String {
 pub fn post_card(p: &Post, ctx: &PageCtx<'_>) -> String {
     let tags: String = p.tags.iter().map(|t| tag_anchor(t, ctx)).collect();
     format!(
-        r#"<article class="post-card">
+        r#"<article class="post-card box-shadow">
     <div class="post-card-link">
       <div class="post-card-body">
         <h2><a href="/posts/{slug}">{title}</a></h2>
@@ -379,7 +379,7 @@ fn author_card_inner(author: &Author, config: &SiteConfig) -> String {
         format!("<div class=\"author-contacts\">{}</div>", contacts)
     };
     format!(
-        r#"<div class="widget author-card">
+        r#"<div class="widget author-card box-shadow">
     <div class="author-avatar" style="background:{color}"><span>{ch}</span></div>
     <h3>{name}</h3>
     <p class="author-bio">{bio}</p>
@@ -415,7 +415,7 @@ pub fn tag_cloud(tags: &[Tag]) -> String {
             )
         })
         .collect::<String>();
-    format!("<div class=\"widget tag-cloud-widget\"><h3>标签云</h3><div class=\"tag-cloud\">{}</div></div>", items)
+    format!("<div class=\"widget tag-cloud-widget box-shadow\"><h3>标签云</h3><div class=\"tag-cloud\">{}</div></div>", items)
 }
 
 pub fn recommend_widget(posts: &[Post]) -> String {
@@ -433,12 +433,12 @@ pub fn recommend_widget(posts: &[Post]) -> String {
             )
         })
         .collect::<String>();
-    format!("<div class=\"widget recommend-widget\"><h3>推荐文章</h3><div class=\"recommend-list\">{}</div></div>", items)
+    format!("<div class=\"widget recommend-widget box-shadow\"><h3>推荐文章</h3><div class=\"recommend-list\">{}</div></div>", items)
 }
 
 pub fn search_widget() -> String {
     format!(
-        r#"<div class="widget search-widget">
+        r#"<div class="widget search-widget box-shadow">
     <h3>搜索</h3>
     <div class="search-form">
       <input type="search" id="siteSearchInput" placeholder="搜索标题、摘要或标签..." autocomplete="off" aria-label="搜索文章">
